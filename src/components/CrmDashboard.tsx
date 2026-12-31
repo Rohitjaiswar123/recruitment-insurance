@@ -579,29 +579,72 @@ export function CrmDashboard() {
         {/* KPI Cards */}
         <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {[
-            { label: "Total Leads", value: data?.totalLeads ?? 0, tone: "text-slate-900" },
-            { label: "Booked", value: data?.counts.BOOKED ?? 0, tone: "text-indigo-700" },
-            { label: "Attended", value: data?.counts.ATTENDED ?? 0, tone: "text-emerald-700" },
-            { label: "No-Show", value: data?.counts.NO_SHOW ?? 0, tone: "text-amber-700" },
+            {
+              label: "Total Leads",
+              value: data?.totalLeads ?? 0,
+              tone: "text-slate-900",
+              status: "ALL",
+            },
+            {
+              label: "Booked",
+              value: data?.counts.BOOKED ?? 0,
+              tone: "text-indigo-700",
+              status: "BOOKED",
+            },
+            {
+              label: "Attended",
+              value: data?.counts.ATTENDED ?? 0,
+              tone: "text-emerald-700",
+              status: "ATTENDED",
+            },
+            {
+              label: "No-Show",
+              value: data?.counts.NO_SHOW ?? 0,
+              tone: "text-amber-700",
+              status: "NO_SHOW",
+            },
             {
               label: "No Response",
               value: data?.counts.NO_RESPONSE ?? 0,
               tone: "text-slate-700",
+              status: "NO_RESPONSE",
             },
             {
               label: "Suppressed / Opt-Out",
               value: data?.suppressionCount ?? 0,
               tone: "text-rose-700",
+              status: "NOT_INTERESTED",
             },
-          ].map((kpi) => (
-            <div
-              key={kpi.label}
-              className="bg-white border border-slate-200 rounded-xl p-3.5"
-            >
-              <div className="text-[11px] font-medium text-slate-500">{kpi.label}</div>
-              <div className={`text-2xl font-bold mt-1 ${kpi.tone}`}>{kpi.value}</div>
-            </div>
-          ))}
+          ].map((kpi) => {
+            const isSelected = activeTab === "leads" && statusFilter === kpi.status;
+            return (
+              <button
+                key={kpi.label}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(kpi.status);
+                  setActiveTab("leads");
+                }}
+                className={`text-left bg-white rounded-xl p-3.5 transition cursor-pointer hover:border-indigo-300 hover:shadow-sm ${
+                  isSelected
+                    ? "border-2 border-indigo-500 ring-2 ring-indigo-100"
+                    : "border border-slate-200"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] font-medium text-slate-500">
+                    {kpi.label}
+                  </span>
+                  <span className="text-[10px] font-medium text-indigo-600">
+                    View →
+                  </span>
+                </div>
+                <div className={`text-2xl font-bold mt-1 ${kpi.tone}`}>
+                  {kpi.value}
+                </div>
+              </button>
+            );
+          })}
         </section>
 
         {/* Navigation Tabs */}
