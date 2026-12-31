@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
         _count: { _all: true },
       }),
       prisma.suppressionEntry.count(),
-      prisma.branch.findMany({ orderBy: { id: "asc" } }),
+      prisma.branch.findMany({ orderBy: { name: "asc" } }),
       prisma.lead.findMany({
         where: {
           ...(statusParam && statusParam !== "ALL"

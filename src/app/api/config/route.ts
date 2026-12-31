@@ -60,7 +60,7 @@ export async function PATCH(req: NextRequest) {
 
     const [config, branches] = await Promise.all([
       prisma.crmConfig.findUnique({ where: { id: "default" } }),
-      prisma.branch.findMany({ orderBy: { id: "asc" } }),
+      prisma.branch.findMany({ orderBy: { name: "asc" } }),
     ]);
 
     return NextResponse.json({ config, branches });

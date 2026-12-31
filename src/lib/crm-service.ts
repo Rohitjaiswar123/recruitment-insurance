@@ -611,7 +611,7 @@ export async function seedDemoScenario() {
   await prisma.crmConfig.deleteMany();
 
   const config = await ensureDefaults();
-  const branches = await prisma.branch.findMany({ orderBy: { id: "asc" } });
+  const branches = await prisma.branch.findMany({ orderBy: { name: "asc" } });
   const now = new Date();
   const baseUrl = getBaseUrl();
 

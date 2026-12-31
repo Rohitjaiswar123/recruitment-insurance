@@ -37,7 +37,7 @@ export async function GET(
 
     const branches = await prisma.branch.findMany({
       where: { isActive: true },
-      orderBy: { id: "asc" },
+      orderBy: { name: "asc" },
     });
 
     const existingAppointments = await prisma.appointment.groupBy({
