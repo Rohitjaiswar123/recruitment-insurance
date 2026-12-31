@@ -145,6 +145,15 @@ export function CrmDashboard() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDateFilter, setSelectedDateFilter] = useState("");
   const [showHowToTest, setShowHowToTest] = useState(false);
+  const [startupCountdown, setStartupCountdown] = useState(5);
+
+  useEffect(() => {
+    if (!(loading && !data)) return;
+    const timer = setInterval(() => {
+      setStartupCountdown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [loading, data]);
 
   useEffect(() => {
     if (!showHowToTest) return;
@@ -409,9 +418,36 @@ export function CrmDashboard() {
   }
 
   if (loading && !data) {
+    const progressPct = Math.min(95, Math.max(15, ((5 - startupCountdown) / 5) * 90));
     return (
-      <div className="min-h-screen flex items-center justify-center text-slate-600 text-sm">
-        Loading Recruitment Lead-to-Interview CRM...
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 max-w-sm w-full text-center space-y-4">
+          <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+            <RefreshCw className="w-5 h-5 animate-spin" />
+          </div>
+          <div className="space-y-1">
+            <h1 className="text-sm font-semibold text-slate-900">
+              Loading Recruitment Lead-to-Interview CRM...
+            </h1>
+            <p className="text-xs text-slate-500">
+              Connecting to database &amp; preparing demo schedule
+            </p>
+          </div>
+          <div className="space-y-2">
+            <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-indigo-600 rounded-full transition-all duration-700 ease-out"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-xs font-medium text-slate-700 tabular-nums">
+              <Clock className="w-3.5 h-3.5 text-indigo-600" />
+              {startupCountdown > 0
+                ? `Starting in ${startupCountdown}s...`
+                : "Almost ready..."}
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
