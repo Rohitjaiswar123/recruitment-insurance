@@ -1,0 +1,157 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum CampaignGeo {
+  THANE_10KM
+  PAN_INDIA
+}
+
+enum AudienceCategory {
+  HOUSEWIFE_35_PLUS
+  RETIRED
+}
+
+enum LeadStatus {
+  NEW
+  BOOKED
+  ATTENDED
+  NO_SHOW
+  NOT_INTERESTED
+  NO_RESPONSE
+}
+
+enum AppointmentStatus {
+  BOOKED
+  ATTENDED
+  NO_SHOW
+  CANCELLED
+}
+
+enum MessageStatus {
+  QUEUED
+  SENT_SIMULATED
+  CANCELLED
+  SUPPRESSED
+}
+
+enum MessageType {
+  BOOKING_INVITE
+  BOOKING_CONFIRMATION
+  REMINDER_24H
+  REMINDER_2H
+  NO_RESPONSE_DAY_10
+  NO_RESPONSE_DAY_15
+  NO_RESPONSE_RECURRING
+  WEEKLY_NURTURING
+  NO_SHOW_FOLLOWUP
+}
+
+enum SecondReminderMode {
+  FROM_INITIAL
+  AFTER_FIRST_REMINDER
+}
+
+model Branch {
+  id            String        @id @default(cuid())
+  name          String
+  address       String
+  activeDays    Json          // Array of weekday numbers: 0=Sun..6=Sat
+  timeSlots     Json          // Array of "HH:MM" strings
+  slotCapacity  Int           @default(5)
+  isActive      Boolean       @default(true)
+  isPlaceholder Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  appointments  Appointment[]
+}
+
+model CrmConfig {
+  id                            String             @id @default("default")
+  noResponseFirstReminderDays   Int                @default(10)
+  noResponseSecondReminderDays  Int                @default(15)
+  secondReminderMode            SecondReminderMode @default(FROM_INITIAL)
+  recurringFollowupIntervalDays Int                @default(15)
+  maxRecurringFollowups         Int                @default(2)
+  weeklyNurturingEnabled        Boolean            @default(false)
+  weeklyNurturingWeeks          Int                @default(52)
+  noShowFollowupDays            Int                @default(30)
+  demoClockOffsetMinutes        Int                @default(0)
+  metaDailyBudgetInr            Int                @default(300)
+  metaMonthlyBudgetInr          Int                @default(9000)
+  updatedAt                     DateTime           @updatedAt
+}
+
+model SuppressionEntry {
+  id           String   @id @default(cuid())
+  phone        String   @unique
+  reason       String   @default("NOT_INTERESTED")
+  sourceLeadId String?
+  suppressedAt DateTime @default(now())
+
+  @@index([phone])
+}
+
+model Lead {
+  id               String           @id @default(cuid())
+  name             String
+  phone            String
+  campaignGeo      CampaignGeo
+  audienceCategory AudienceCategory
+  source           String           @default("MOCK_META_AD")
+  status           LeadStatus       @default(NEW)
+  notes            String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  appointments     Appointment[]
+  messages         MessageLog[]
+
+  @@index([phone])
+  @@index([status])
+  @@index([campaignGeo])
+}
+
+model Appointment {
+  id        String            @id @default(cuid())
+  leadId    String
+  branchId  String
+  slotDate  String            // YYYY-MM-DD
+  slotTime  String            // HH:MM
+  status    AppointmentStatus @default(BOOKED)
+  bookedAt  DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  lead     Lead         @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  branch   Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  messages MessageLog[]
+
+  @@index([slotDate, branchId])
+  @@index([leadId])
+}
+
+model MessageLog {
+  id            String        @id @default(cuid())
+  leadId        String
+  appointmentId String?
+  channel       String        @default("WHATSAPP_SIMULATED")
+  messageType   MessageType
+  status        MessageStatus @default(QUEUED)
+  scheduledFor  DateTime
+  sentAt        DateTime?
+  reason        String
+  body          String
+  isSimulated   Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+
+  lead        Lead         @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([status, scheduledFor])
+  @@index([leadId])
+}
