@@ -33,29 +33,27 @@ function getBaseUrl(): string {
 }
 
 export async function ensureDefaults() {
-  let config = await prisma.crmConfig.findUnique({ where: { id: "default" } });
-  if (!config) {
-    config = await prisma.crmConfig.create({
-      data: { id: "default" },
-    });
-  }
+  const config = await prisma.crmConfig.upsert({
+    where: { id: "default" },
+    update: {},
+    create: { id: "default" },
+  });
 
   const branchCount = await prisma.branch.count();
   if (branchCount === 0) {
-    for (const b of DEFAULT_BRANCH_SEED) {
-      await prisma.branch.create({
-        data: {
-          id: b.id,
-          name: b.name,
-          address: b.address,
-          activeDays: b.activeDays,
-          timeSlots: b.timeSlots,
-          slotCapacity: b.slotCapacity,
-          isPlaceholder: b.isPlaceholder,
-          isActive: true,
-        },
-      });
-    }
+    await prisma.branch.createMany({
+      data: DEFAULT_BRANCH_SEED.map((b) => ({
+        id: b.id,
+        name: b.name,
+        address: b.address,
+        activeDays: b.activeDays,
+        timeSlots: b.timeSlots,
+        slotCapacity: b.slotCapacity,
+        isPlaceholder: b.isPlaceholder,
+        isActive: true,
+      })),
+      skipDuplicates: true,
+    });
   }
 
   return config;
