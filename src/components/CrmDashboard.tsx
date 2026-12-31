@@ -18,6 +18,8 @@ import {
   UserPlus,
   UserX,
   AlertTriangle,
+  HelpCircle,
+  X,
 } from "lucide-react";
 
 interface BranchItem {
@@ -142,6 +144,16 @@ export function CrmDashboard() {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDateFilter, setSelectedDateFilter] = useState("");
+  const [showHowToTest, setShowHowToTest] = useState(false);
+
+  useEffect(() => {
+    if (!showHowToTest) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowHowToTest(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showHowToTest]);
 
   // Mock Lead Intake Form state
   const [intakeName, setIntakeName] = useState("");
@@ -423,11 +435,19 @@ export function CrmDashboard() {
               Housewives 35+ &amp; Retired • Thane (~10 km) &amp; Pan-India
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs bg-slate-100 border border-slate-200 px-2.5 py-1.5 rounded-lg text-slate-700">
               Meta Ads Context: ₹{data?.config.metaDailyBudgetInr ?? 300}/day (~₹
               {data?.config.metaMonthlyBudgetInr ?? 9000}/mo + agency fees)
             </span>
+            <button
+              type="button"
+              onClick={() => setShowHowToTest(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              How to test this complete flow
+            </button>
             <button
               type="button"
               onClick={handleSeed500}
@@ -1059,6 +1079,160 @@ export function CrmDashboard() {
           </section>
         )}
       </main>
+
+      {showHowToTest && (
+        <HowToTestModal
+          onClose={() => setShowHowToTest(false)}
+          onNavigateTab={(tab) => {
+            setActiveTab(tab);
+            setShowHowToTest(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function HowToTestModal({
+  onClose,
+  onNavigateTab,
+}: {
+  onClose: () => void;
+  onNavigateTab: (tab: "schedule" | "leads" | "messages" | "config") => void;
+}) {
+  const steps: Array<{
+    number: string;
+    title: string;
+    description: string;
+    actionLabel?: string;
+    tab?: "schedule" | "leads" | "messages" | "config";
+  }> = [
+    {
+      number: "1",
+      title: "Simulate a New Lead (Meta Ad / Google Form Intake)",
+      description:
+        "Open the Leads & Intake Simulator tab, enter a candidate name and 10-digit phone number (e.g. 9820099999), pick Geography and Audience, and click Simulate Lead Intake. The system normalizes the number, checks the suppression list, and logs an initial WhatsApp booking invite.",
+      actionLabel: "Go to Leads & Intake",
+      tab: "leads",
+    },
+    {
+      number: "2",
+      title: "Open the Candidate-Facing Booking Link",
+      description:
+        "In the Leads table (or in Simulated Message History), click the /book/... link for your lead. Switch between the 3 branches to see active weekdays, time windows, and live remaining slot capacities, then select a slot and click Confirm Interview Slot.",
+    },
+    {
+      number: "3",
+      title: "Check Date-Wise Schedule & Staff Controls",
+      description:
+        "Open Date-Wise Schedule to see the booked interview under its date. Test the staff action buttons: Attended (stops automated reminders), No-Show (schedules a 30-day re-engagement message), or Not Interested (adds the phone to the suppression list).",
+      actionLabel: "Go to Date-Wise Schedule",
+      tab: "schedule",
+    },
+    {
+      number: "4",
+      title: "Fast-Forward the Demo Clock & Run Due Messages",
+      description:
+        "Use the Demo Clock bar (+2h, +1d, +10d, +15d, +30d) and click Run Due Messages. Then open Simulated Message History to inspect 24h/2h pre-interview reminders, Day-10/Day-15 no-response follow-ups, and 30-day no-show follow-ups.",
+      actionLabel: "Go to Message History",
+      tab: "messages",
+    },
+    {
+      number: "5",
+      title: "Verify Opt-Out & Re-Import Blocking",
+      description:
+        "Click Not Interested on a booking page or in the dashboard, then try re-importing that same phone number in Leads & Intake Simulator. The CRM blocks future automated messages and logs a SUPPRESSED entry.",
+      actionLabel: "Test Re-Import",
+      tab: "leads",
+    },
+    {
+      number: "6",
+      title: "Customize Branches & Automation Rules",
+      description:
+        "Open Branches & Automation Rules to edit branch names, addresses, active days, time slots, and capacities, or toggle Day-15 timing (from initial message vs. after Day-10 reminder) and optional 52-week nurturing.",
+      actionLabel: "Go to Branches & Rules",
+      tab: "config",
+    },
+  ];
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="how-to-test-title"
+    >
+      <div
+        className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+          <div>
+            <h2 id="how-to-test-title" className="text-base font-bold text-slate-900">
+              How to Test This Complete Flow
+            </h2>
+            <p className="text-xs text-slate-500">
+              Step-by-step walkthrough of the recruitment lead-to-interview CRM demo
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+            aria-label="Close guide"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="p-6 overflow-y-auto space-y-4">
+          {steps.map((step) => (
+            <div
+              key={step.number}
+              className="flex gap-3.5 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70"
+            >
+              <div className="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                {step.number}
+              </div>
+              <div className="space-y-1.5 flex-1">
+                <div className="text-sm font-semibold text-slate-900">
+                  {step.title}
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {step.description}
+                </p>
+                {step.tab && step.actionLabel && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab(step.tab!)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 pt-0.5"
+                  >
+                    {step.actionLabel} →
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+
+          <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
+            <strong>Tip:</strong> You can click{" "}
+            <strong>Seed 500-Lead Scenario</strong> in the top-right at any time to
+            reset and populate the database with 500 realistic sample leads (including
+            a 9-interviews-in-one-day schedule test case).
+          </div>
+        </div>
+
+        <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
+          >
+            Got it
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

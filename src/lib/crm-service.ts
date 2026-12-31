@@ -20,7 +20,16 @@ import {
 } from "./crm-rules";
 
 function getBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (configured && !configured.includes("localhost")) {
+    return configured.replace(/\/+$/, "");
+  }
+  const vercelHost =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+  if (vercelHost) {
+    return `https://${vercelHost.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
+  }
+  return configured || "http://localhost:3000";
 }
 
 export async function ensureDefaults() {
