@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { applyManualLeadAction } from "@/lib/crm-service";
 
@@ -25,6 +26,7 @@ export async function POST(
       leadId: id,
       action: parsed.data.action,
     });
+    revalidatePath("/");
     return NextResponse.json(result);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to update lead";

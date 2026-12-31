@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { ensureDefaults } from "@/lib/crm-service";
@@ -63,6 +64,7 @@ export async function PATCH(req: NextRequest) {
       prisma.branch.findMany({ orderBy: { name: "asc" } }),
     ]);
 
+    revalidatePath("/");
     return NextResponse.json({ config, branches });
   } catch (error) {
     console.error("Config PATCH error:", error);

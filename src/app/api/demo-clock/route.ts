@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { ensureDefaults, processDueMessages } from "@/lib/crm-service";
@@ -34,6 +35,7 @@ export async function POST(req: NextRequest) {
     }
 
     const result = await processDueMessages();
+    revalidatePath("/");
     return NextResponse.json(result);
   } catch (error) {
     console.error("Demo clock error:", error);

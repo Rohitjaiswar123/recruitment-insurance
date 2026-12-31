@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ingestLead } from "@/lib/crm-service";
 
@@ -23,6 +24,7 @@ export async function POST(req: NextRequest) {
     }
 
     const result = await ingestLead(parsed.data);
+    revalidatePath("/");
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
     console.error("Lead intake error:", error);

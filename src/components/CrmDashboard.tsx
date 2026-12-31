@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Calendar,
@@ -131,9 +131,14 @@ const MSG_STATUS_BADGES: Record<string, string> = {
   SUPPRESSED: "bg-rose-100 text-rose-800",
 };
 
-export function CrmDashboard() {
-  const [data, setData] = useState<DashboardResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+export function CrmDashboard({
+  initialData = null,
+}: {
+  initialData?: DashboardResponse | null;
+}) {
+  const [data, setData] = useState<DashboardResponse | null>(initialData);
+  const [loading, setLoading] = useState(!initialData);
+  const skipInitialFetch = useRef(Boolean(initialData));
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
@@ -195,6 +200,17 @@ export function CrmDashboard() {
   }, [statusFilter, searchQuery, selectedDateFilter]);
 
   useEffect(() => {
+    if (
+      skipInitialFetch.current &&
+      statusFilter === "ALL" &&
+      !searchQuery.trim() &&
+      !selectedDateFilter
+    ) {
+      skipInitialFetch.current = false;
+      return;
+    }
+    skipInitialFetch.current = false;
+
     let active = true;
     const params = new URLSearchParams();
     if (statusFilter !== "ALL") params.set("status", statusFilter);
@@ -528,7 +544,7 @@ export function CrmDashboard() {
             <Clock className="w-4 h-4 text-indigo-600" />
             <div className="text-xs">
               <span className="text-slate-500">Demo Clock: </span>
-              <span className="font-semibold text-slate-900">
+              <span className="font-semibold text-slate-900" suppressHydrationWarning>
                 {data ? new Date(data.demoNow).toLocaleString() : "—"}
               </span>
               {data && data.config.demoClockOffsetMinutes > 0 && (
@@ -1044,10 +1060,10 @@ export function CrmDashboard() {
                         → {msg.lead.name} ({msg.lead.phone})
                       </span>
                     </div>
-                    <div className="text-slate-500">
+                    <div className="text-slate-500" suppressHydrationWarning>
                       Scheduled: {new Date(msg.scheduledFor).toLocaleString()}
                       {msg.sentAt && (
-                        <span className="ml-2 text-emerald-700">
+                        <span className="ml-2 text-emerald-700" suppressHydrationWarning>
                           • Sent (Sim): {new Date(msg.sentAt).toLocaleString()}
                         </span>
                       )}

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { bookAppointment } from "@/lib/crm-service";
 
@@ -21,6 +22,7 @@ export async function POST(req: NextRequest) {
     }
 
     const appointment = await bookAppointment(parsed.data);
+    revalidatePath("/");
     return NextResponse.json({ appointment }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Booking failed";
